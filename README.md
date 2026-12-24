@@ -29,7 +29,7 @@ npm i -D jsdom
 node tests/lock-gate.test.mjs
 ```
 
-`tests/lock-gate.test.mjs` runs a jsdom smoke test of the PIN gate: first-run setup, keypad input, wrong/correct PIN, re-lock on refresh, data still readable after unlock, and the 5-attempt / 30-second cooldown (which survives a reload).
+`tests/lock-gate.test.mjs` runs a jsdom smoke test of the PIN gate: first-run setup, keypad input, wrong/correct PIN, re-lock on refresh, data still readable after unlock, and the 5-attempt / 30-second cooldown (including attempts and cooldowns that survive a reload).
 
 ## Deploy
 
