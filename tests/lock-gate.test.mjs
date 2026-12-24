@@ -45,7 +45,7 @@ check('ตั้งรหัสสำเร็จ → เข้าแอป', !a
 const lockSeed = {
   'slipbook-promax-lock-v1': A.w.localStorage.getItem('slipbook-promax-lock-v1'),
   'slipbook-promax-attempts-v1': JSON.stringify({ n: 0, until: 0 }),
-  'slipbook-promax-v4': JSON.stringify({ transactions: [{ id:'t1', createdAt:1, date:'2026-11-01', time:'09:00', type:'income', amount:1500, category:'รับโอน', note:'ทดสอบหลังรีเฟรช', ref:'', bank:'', source:'manual' }] }),
+  'slipbook-promax-v4': JSON.stringify({ transactions: [{ id:'t1', createdAt:1, date:A.w.document.querySelector('#month').value + '-01', time:'09:00', type:'income', amount:1500, category:'รับโอน', note:'ทดสอบหลังรีเฟรช', ref:'', bank:'', source:'manual' }] }),
 };
 check('มี lock record เก็บไว้', !!lockSeed['slipbook-promax-lock-v1']);
 check('รอบแรกไม่มี error', A.errs.length === 0, A.errs[0] || '');
@@ -74,6 +74,20 @@ const C = build({ ...lockSeed, 'slipbook-promax-attempts-v1': JSON.stringify({ n
 await sleep(500);
 check('ปิด/รีเฟรชระหว่างถูกล็อค → ยังนับเวลาต่อ (ไม่รีเซ็ต)', /อีก \d+ วินาที/.test(C.w.document.querySelector('#lockError').textContent), C.w.document.querySelector('#lockError').textContent);
 check('ระหว่างล็อค ปุ่มยืนยันกดไม่ได้', C.w.document.querySelector('#btnUnlockApp').disabled === true);
+
+// ---------- รอบ 4: จำนวนครั้งที่ผิดต้องคงอยู่หลังรีเฟรช ----------
+const partialAttempts = { ...lockSeed, 'slipbook-promax-attempts-v1': JSON.stringify({ n: 4, until: 0 }) };
+const D = build(partialAttempts);
+const dQ = s => D.w.document.querySelector(s);
+const dPress = ds => { for (const c of ds) dQ(`#pinPad [data-key="${c}"]`).click(); };
+await sleep(500);
+dPress('9999'); dQ('#btnUnlockApp').click(); await sleep(500);
+check('ผิดครั้งที่ 5 หลังรีเฟรช → เริ่มล็อค 30 วินาที', /อีก 30 วินาที|อีก 29/.test(dQ('#lockError').textContent), dQ('#lockError').textContent);
+const storedAttempts = JSON.parse(D.w.localStorage.getItem('slipbook-promax-attempts-v1'));
+check('เมื่อเริ่มล็อค ตัวนับผิดถูกรีเซ็ตและเวลาปลดล็อคถูกบันทึก', storedAttempts.n === 0 && storedAttempts.until > Date.now());
+const E = build({ ...lockSeed, 'slipbook-promax-attempts-v1': JSON.stringify(storedAttempts) });
+await sleep(500);
+check('รีเฟรชหลังความพยายามครั้งที่ 5 → ยังคงถูกล็อค', /อีก \d+ วินาที/.test(E.w.document.querySelector('#lockError').textContent));
 
 console.log(`\n=== ${pass} passed, ${fail} failed ===`);
 process.exit(fail ? 1 : 0);
